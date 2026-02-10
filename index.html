@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Quale principessa sei?</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #ff4d6d;
+            --glass: rgba(255, 255, 255, 0.88);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(-45deg, #ff9a9e, #fad0c4, #ffd1ff, #a18cd1);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            padding: 30px;
+            border-radius: 30px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        h2 { color: var(--primary); margin-bottom: 20px; font-size: 1.6rem; }
+
+        .input-group { text-align: left; margin-bottom: 15px; }
+        
+        label { 
+            display: block; 
+            font-size: 0.75rem; 
+            font-weight: bold; 
+            color: #888; 
+            margin-left: 12px; 
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 18px;
+            border-radius: 15px;
+            border: 2px solid transparent;
+            background: white;
+            font-size: 1rem;
+            outline: none;
+            transition: 0.3s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+        }
+
+        input:focus { border-color: var(--primary); }
+
+        button {
+            background: linear-gradient(45deg, #ff4d6d, #ff8aa0);
+            color: white;
+            border: none;
+            padding: 16px;
+            width: 100%;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            box-shadow: 0 8px 20px rgba(255, 77, 109, 0.3);
+            transition: 0.3s;
+        }
+
+        button:active { transform: scale(0.96); }
+
+        /* Schermata Risultato */
+        #result-screen { display: none; opacity: 0; transform: translateY(20px); }
+
+        .gif-frame {
+            width: 100%;
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 20px 0;
+            border: 6px solid white;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        img { width: 100%; display: block; }
+
+        .personal-msg { font-size: 0.95rem; color: #444; line-height: 1.5; margin-bottom: 20px; }
+        
+        .sparkle { color: var(--primary); font-size: 1.5rem; }
+    </style>
+</head>
+<body>
+
+    <div class="card" id="form-screen">
+        <h2>Che principessa sei?✨</h2>
+        <div class="input-group">
+            <label>Nome</label>
+            <input type="text" id="nome" >
+        </div>
+        <div class="input-group">
+            <label>Cognome</label>
+            <input type="text" id="cognome" >
+        </div>
+        <div class="input-group">
+            <label>Età</label>
+            <input type="number" id="eta" >
+        </div>
+        <div class="input-group">
+            <label>Colore Preferito</label>
+            <input type="text" id="colore" >
+        </div>
+        <div class="input-group">
+            <label>Animale Preferito</label>
+            <input type="text" id="animale" >
+        </div>
+        <button onclick="rivelaSorpresa()">INVIO</button>
+    </div>
+
+    <div class="card" id="result-screen">
+        <div class="sparkle">✨🧚‍♀️✨</div>
+        <h2 id="titolo-risultato">Per te!</h2>
+        <div class="gif-frame">
+            <img id="gif-animata" src="" alt="Sorpresa">
+        </div>
+        <div class="personal-msg" id="messaggio"></div>
+        <button onclick="location.reload()" style="background: #aaa; box-shadow: none;">INDIETRO</button>
+    </div>
+
+    <script>
+        //DATABASE DELLE GIF (Puoi aggiungerne quante ne vuoi!)
+        const databaseGif = {
+            "maria vittoria immacolata": [
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbWpsd2p5OHozbWg4b3NxY20yeHhsczVwZXNyaWpiOWF0NGh3bW83aSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/clugvkk1omNnWshqJ0/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExb2dwa2hibHl5ZzhmcmEyYzl2Y2Q4YmRwanE4Z2NldWczbGY3cWJ4bCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/RLVHPJJv7jY1q/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExc3I2cjBiczJ3eXNqeGJtbXM4bjgwaXpnYWI3c2FiNHppMWgzanR0aiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/rLNRhImy407URFIDnX/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3eW90bW5ocGUyeXY0ZGhwaTViZWs1N3ZibmN0MjRjNzg2bmkycDl4biZlcD12MV9naWZzX3NlYXJjaCZjdD1n/qwmsqG3hd40Mg/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3MnRwOHkyc3BrcXB2eTE4MGY2cDdpcmk4Z2V6b2s2emFrcGl5ZHd2aCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/11uZQW2JpDlQSQ/giphy.gif"
+            ],
+            "mariavittoria immacolata": [
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbWpsd2p5OHozbWg4b3NxY20yeHhsczVwZXNyaWpiOWF0NGh3bW83aSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/clugvkk1omNnWshqJ0/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExb2dwa2hibHl5ZzhmcmEyYzl2Y2Q4YmRwanE4Z2NldWczbGY3cWJ4bCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/RLVHPJJv7jY1q/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExc3I2cjBiczJ3eXNqeGJtbXM4bjgwaXpnYWI3c2FiNHppMWgzanR0aiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/rLNRhImy407URFIDnX/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3eW90bW5ocGUyeXY0ZGhwaTViZWs1N3ZibmN0MjRjNzg2bmkycDl4biZlcD12MV9naWZzX3NlYXJjaCZjdD1n/qwmsqG3hd40Mg/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3MnRwOHkyc3BrcXB2eTE4MGY2cDdpcmk4Z2V6b2s2emFrcGl5ZHd2aCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/11uZQW2JpDlQSQ/giphy.gif"
+            ],
+            "maria vittoria": [
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbWpsd2p5OHozbWg4b3NxY20yeHhsczVwZXNyaWpiOWF0NGh3bW83aSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/clugvkk1omNnWshqJ0/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExb2dwa2hibHl5ZzhmcmEyYzl2Y2Q4YmRwanE4Z2NldWczbGY3cWJ4bCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/RLVHPJJv7jY1q/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExc3I2cjBiczJ3eXNqeGJtbXM4bjgwaXpnYWI3c2FiNHppMWgzanR0aiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/rLNRhImy407URFIDnX/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3eW90bW5ocGUyeXY0ZGhwaTViZWs1N3ZibmN0MjRjNzg2bmkycDl4biZlcD12MV9naWZzX3NlYXJjaCZjdD1n/qwmsqG3hd40Mg/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3MnRwOHkyc3BrcXB2eTE4MGY2cDdpcmk4Z2V6b2s2emFrcGl5ZHd2aCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/11uZQW2JpDlQSQ/giphy.gif"
+            ],
+            "mariavittoria": [
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbWpsd2p5OHozbWg4b3NxY20yeHhsczVwZXNyaWpiOWF0NGh3bW83aSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/clugvkk1omNnWshqJ0/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExb2dwa2hibHl5ZzhmcmEyYzl2Y2Q4YmRwanE4Z2NldWczbGY3cWJ4bCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/RLVHPJJv7jY1q/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExc3I2cjBiczJ3eXNqeGJtbXM4bjgwaXpnYWI3c2FiNHppMWgzanR0aiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/rLNRhImy407URFIDnX/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3eW90bW5ocGUyeXY0ZGhwaTViZWs1N3ZibmN0MjRjNzg2bmkycDl4biZlcD12MV9naWZzX3NlYXJjaCZjdD1n/qwmsqG3hd40Mg/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3MnRwOHkyc3BrcXB2eTE4MGY2cDdpcmk4Z2V6b2s2emFrcGl5ZHd2aCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/11uZQW2JpDlQSQ/giphy.gif"
+            ],
+            "vittoria": [
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbWpsd2p5OHozbWg4b3NxY20yeHhsczVwZXNyaWpiOWF0NGh3bW83aSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/clugvkk1omNnWshqJ0/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW1icTFzd3E1cW9pMnI0Z2dkNnpnbGNoZ2x2dGtnaGpndzQ2cDhyMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/SQQZhdNAcqNFu/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExb2dwa2hibHl5ZzhmcmEyYzl2Y2Q4YmRwanE4Z2NldWczbGY3cWJ4bCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/RLVHPJJv7jY1q/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExc3I2cjBiczJ3eXNqeGJtbXM4bjgwaXpnYWI3c2FiNHppMWgzanR0aiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/rLNRhImy407URFIDnX/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3eW90bW5ocGUyeXY0ZGhwaTViZWs1N3ZibmN0MjRjNzg2bmkycDl4biZlcD12MV9naWZzX3NlYXJjaCZjdD1n/qwmsqG3hd40Mg/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3MnRwOHkyc3BrcXB2eTE4MGY2cDdpcmk4Z2V6b2s2emFrcGl5ZHd2aCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/11uZQW2JpDlQSQ/giphy.gif"
+            ],
+            "francesco pio":[
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3N2Vic2xtM3QxbGJhZW0wOTRhZHNtenNiNXB1YTk1MnVmZWdkOWtiZCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/hClFnAkYd2eCMPVMu0/giphy.gif"
+            ],
+            "pio":[
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3N2Vic2xtM3QxbGJhZW0wOTRhZHNtenNiNXB1YTk1MnVmZWdkOWtiZCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/hClFnAkYd2eCMPVMu0/giphy.gif"
+            ],
+            "dalila": [
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExeDZhZ2JteDVodW5kNWtoMTV4eTJyd3FrbGNmNWUxNmxtbnM3b25ldCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/frFvuc4ktxniTxaWLF/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3NjRrMGdiajNuaDhrcDYwOXM5bG0zejZlczl1MXg0M2IzY2lkbjloMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/t5wDMqMYp5NXa/giphy.gif"
+            ],
+            "tonia": [
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExZWVuNmk2aThudXl1NG9kbzZ4cjl6eTFqa3ZxZTJ2Z2Z1Nmh2c2tteiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/HgYvsiZrwuXtOCchh0/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3NjRrMGdiajNuaDhrcDYwOXM5bG0zejZlczl1MXg0M2IzY2lkbjloMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/t5wDMqMYp5NXa/giphy.gif"
+            ],
+            "default": [
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcXNzMWYwdnZqNWRweXA0c3l2dzB3NGNndHMyb204bDd3cDNjbTBvaiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/3FfYfmISzjHzWWYeDn/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3ZjVlbGd5dGhjbGNvcGkxdzBzdnB6azFxNTEyOHFzbGpxYWR0OXU3YSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/Q8FaD6GjQ97jO/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3NGxiZWF6ZWtlM3dranRpd3FrcWg5bWs4MDNnN2lnam94bms0ZW5jdSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/NRW2yP1aoYTsY/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3N2JkMmV3MWt5b3FzaXJhbHdyMWhpZ3dmODB1aWhxa254eXR2N3loNSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/aUscLVo2WfSQE/giphy.gif",
+                "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3ZTgwbzh0YTg0Mjduc25qZmYydDlqaGFzOWs1cDVlbWIyZGF0c2xrZiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/be3Oacb41R1T2/giphy.gif"
+            ],
+            "nino": [
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcHNnZGoyY3g4MnN6bnc0ZWE5ZGk4NG9qZWdmdmlsYTFhNTkyMDA1MCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/Uz2xQanNnOZnEPJ9q4/giphy.gif"
+            ],
+            "gerardo": [
+                "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExNGdib3dhZmpma2lsdXAwamRiejdlcmxnaWl2N2xkbnI4azYwbHNpcyZlcD12MV9naWZzX3NlYXJjaCZjdD1n/djjERWETDoAHS/giphy.gif"
+            ]
+            
+
+        };
+
+        function rivelaSorpresa() {
+            const nome = document.getElementById('nome').value.trim();
+            const colore = document.getElementById('colore').value.trim() || '#ff4d6d';
+            const animale = document.getElementById('animale').value.trim() || 'cucciolo';
+
+            if (nome === "") {
+                alert("Inserisci il tuo nome per continuare! ✨");
+                return;
+            }
+
+            const formScreen = document.getElementById('form-screen');
+            const resultScreen = document.getElementById('result-screen');
+            const gifImg = document.getElementById('gif-animata');
+            const titolo = document.getElementById('titolo-risultato');
+            const msgBox = document.getElementById('messaggio');
+
+            //Animazione di uscita
+            formScreen.style.opacity = '0';
+            formScreen.style.transform = 'translateY(-20px)';
+
+            setTimeout(() => {
+                formScreen.style.display = 'none';
+                resultScreen.style.display = 'block';
+                
+            //Entrata fluida risultato
+                setTimeout(() => {
+                    resultScreen.style.opacity = '1';
+                    resultScreen.style.transform = 'translateY(0)';
+                }, 50);
+
+                const nomeBasso = nome.toLowerCase();
+                let listaScelta;
+
+            //Scelta della lista basata sul nome
+                if (databaseGif[nomeBasso]) {
+                    listaScelta = databaseGif[nomeBasso];
+                    titolo.innerText = `Ciao ${nome}! Mi ricordi proprio:`;
+                } else {
+                    listaScelta = databaseGif["default"];
+                    titolo.innerText = `Ciao ${nome}!`;
+                }
+
+            //Scelta casuale della GIF dalla lista
+                const randomGif = listaScelta[Math.floor(Math.random() * listaScelta.length)];
+                gifImg.src = randomGif;
+                
+            //Coriandoli del colore preferito (se possibile)
+                confetti({
+                    particleCount: 150,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: [colore, '#ffffff', '#ff4d6d']
+                });
+
+            }, 500);
+        }
+    </script>
+</body>
+</html>
